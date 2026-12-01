@@ -1,0 +1,9 @@
+minimap_*.txt
+minimap_*.json
+minimap_*.html
+
+__pycache__/
+*.pyc
+.vscode/
+.venv/
+venv/
