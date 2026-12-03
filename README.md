@@ -1,30 +1,10 @@
 # MiniMap
 
-Python ile yazılmış, menülü ve kullanımı kolay bir ağ tarama aracı. nmap'ten ilham alındı.
+Python ile yazılmış, menülü ve komut satırından da kullanılabilen ağ tarama aracı.
 Ek kütüphane gerektirmez; Windows ve Linux'ta (Kali dahil) çalışır.
 
-> ⚠️ **Yasal uyarı:** Bu araç eğitim ve kendi ağını denetleme amaçlıdır.
-> Sadece sana ait ya da tarama izni aldığın sistemlerde kullan.
+> **UYARI:** Sadece kendi cihazlarınızda deneyiniz başkasında denemeyin. Akıllı olun çocuklar başınız sonra ağrımasın...
 > İzinsiz tarama birçok ülkede suçtur. Sorumluluk kullanıcıya aittir.
-
-## Özellikler
-
-| # | Özellik | Açıklama |
-|---|---|---|
-| 1 | Hızlı tarama | En yaygın ~110 TCP port |
-| 2 | Özel port taraması | `22,80,443`, `1-1024` veya `-` (hepsi) |
-| 3 | Tam tarama | 65535 port + servis tespiti |
-| 4 | Ağ keşfi | Ağdaki cihazları bulur (ping + TCP), MAC adresi ve OS tahmini |
-| 5 | Detaylı tarama | Servis/versiyon, HTTP başlığı, TLS, OS tahmini |
-| 6 | UDP taraması | DNS, NTP, SNMP, NetBIOS, UPnP probları |
-| 7 | Traceroute | Hedefe giden yolu gösterir |
-| 8 | Ağ bilgilerim | Yerel IP, ağ aralığı, dış IP |
-| 9 | Rapor | TXT / JSON / HTML olarak kaydet |
-| 10 | Eski raporlar | Kaydedilen raporları listele, aç, sil |
-| 11 | Ayarlar | Thread, timeout, hız profilleri |
-
-**Ekstralar:** açık portlar için risk seviyeli güvenlik notları, renkli çıktı, ilerleme çubuğu,
-Ctrl+C ile taramayı durdurup sonuçları görme, standart dışı portlarda servis tanıma.
 
 ## Kurulum
 
@@ -39,44 +19,64 @@ python minimap.py
 ```bash
 git clone https://github.com/KaanAy0/minimap.git
 cd minimap
-sudo ./install.sh
+sudo bash install.sh
 minimap
 ```
-Kaldırmak için: `sudo ./uninstall.sh`
+Kaldırmak için: `sudo bash uninstall.sh`
 
-Kurmadan denemek için: `python3 minimap.py`
+`sudo ./install.sh` yerine `sudo bash install.sh` yazılır; GitHub'a tarayıcıdan yüklenen dosyalar çalıştırma iznini kaybeder.
+Programı `sudo` ile değil normal kullanıcıyla çalıştır, raporlar kullanıcının klasörüne kaydedilsin.
 
-## Ekran görüntüsü
-
+## Menü
+```bash
+minimap
 ```
-  [ 1] Hizli tarama            en yaygin ~110 port
-  [ 4] Ag kesfi                agdaki tum cihazlari bul
-  [ 5] Detayli tarama          servis + versiyon + OS + guvenlik
+Hızlı / özel / tam / detaylı tarama, ağ keşfi, UDP, traceroute, ağ bilgileri, rapor kaydetme, eski raporlar, rapor karşılaştırma ve ayarlar.
 
-  PORT        DURUM          SERVIS          BILGI
-  22/tcp      open           ssh             SSH-2.0-OpenSSH_8.9p1 Ubuntu
-  80/tcp      open           http            nginx/1.18.0 | Baslik: Router Login
-
-  Guvenlik notlari:
-   [DUSUK] 80: Sifresiz HTTP. Mumkunse HTTPS'e yonlendir.
+## Komut satırı
+```bash
+minimap 192.168.1.1                              # hızlı tarama
+minimap -t 192.168.1.1 -p 1-1024 -d              # port aralığı + servis tespiti
+minimap -t 192.168.1.0/24 -m kesif               # ağdaki cihazlar (IP, MAC, üretici)
+minimap -t 192.168.1.1 -m udp                    # UDP
+minimap -t 192.168.1.1 -m detay -o rapor.html    # HTML rapor
+minimap -t 192.168.1.1 --json > sonuc.json       # JSON çıktı
+minimap -t 192.168.1.1 -m detay --filter-service http,ssh
+minimap -t 192.168.1.1 -m detay --min-risk orta
+minimap -t 192.168.1.1 -m detay --save           # rapor geçmişine kaydet
+minimap --list-reports
+minimap --compare 2 1                            # eski rapor 2 ile yeni rapor 1'i kıyasla
+minimap --update-oui                             # tam MAC üretici listesini indir
+minimap -h
 ```
+Hedef biçimleri: `192.168.1.1`, `site.com`, `192.168.1.0/24`, `192.168.1.10-50`.
+Özel ağ dışındaki hedeflerde onay sorulur; script içinde `--yes` ekle.
 
-Raporlar kullanıcı klasöründeki `minimap_raporlar` klasörüne kaydedilir.
+Çıkış kodları: `0` başarılı, `1` hata, `2` hatalı kullanım, `130` yarıda kesildi.
 
-## Nasıl çalışır?
+## Hız ve doğruluk
+- **Thread** arttıkça tarama hızlanır ama modem/ağ cihazı zorlanır, cevaplar kaçabilir.
+- **Timeout** kısaysa hızlıdır ama yavaş cevap veren portlar "filtreli" görünebilir. Uzak hedefte `--timeout 2` dene.
+- Tarama sonunda kullanılan ayarlar, süre ve port/sn gösterilir; filtreli oranı yüksekse uyarı verilir.
 
-- **TCP tarama:** TCP connect yöntemi (nmap `-sT`). Yönetici yetkisi gerekmez.
-- **Servis tespiti:** Açık porta bağlanıp banner okur, HTTP/HTTPS isteği gönderir.
-- **OS tahmini:** Ping TTL değeri + açık portlar + servis bilgisi.
-- **UDP:** Servise özel paket gönderir; cevap = açık, ICMP unreachable = kapalı.
+## UDP hakkında
+UDP'de cevap gelmemesi portun açık olduğu anlamına gelmez. MiniMap bu durumu **yanıtsız** olarak gösterir:
+port açık ama sessiz olabilir, güvenlik duvarı engelliyor olabilir ya da kapalı port ICMP hız sınırına takılmış olabilir.
+Sadece cevap alınan portlar **açık** sayılır.
 
-## Yol haritası
+## MAC üretici (OUI)
+Küçük bir yerleşik liste vardır. `minimap --update-oui` IEEE'nin tam listesini `~/.minimap/oui.txt` dosyasına indirir.
+Rastgele (yerel) MAC adresleri ayrıca belirtilir; telefonlar Wi-Fi gizliliği için bunu kullanır.
 
-- [ ] SYN tarama (scapy ile)
-- [ ] MAC adresinden üretici tespiti
-- [ ] Komut satırı argümanları (menüsüz mod)
-- [ ] Daha fazla servis imzası
+## Dosyalar
+- Ayarlar: `~/.minimap/config.json`
+- Raporlar: `~/minimap_raporlar/` (Windows: `C:\Users\KULLANICI\minimap_raporlar`)
+- JSON şeması: [`docs/SCHEMA.md`](docs/SCHEMA.md)
+
+## Testler
+```bash
+python -m unittest discover -s tests
+```
 
 ## Lisans
-
 MIT
